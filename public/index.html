@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F9F8F6">
+  <title>钩沉 · 湖心亭看雪</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg class="kanshan-shape" width="0" height="0" aria-hidden="true">
+    <defs>
+      <path id="kanshan-tail" d="M5.5 23C.3 24.1.6 16.5 5.3 18.6"/>
+      <path id="kanshan-body" d="M5.2 5.6Q5 4.5 6.3 4.8L11 6.3Q14 5.4 16.9 5L17.3 2Q17.5.6 19 1.2L23.1 3.6L28.7 1.3Q31 .5 31 3.7Q31 6.7 27.1 7.9L27.4 21.4Q27.4 26.1 23.4 26.8Q15.3 28.7 8.4 26.4Q5.3 25.2 5.3 21.7Z"/>
+      <path id="kanshan-feet" d="M13.4 27.4v4h1.3m4.7-4v4h1.3"/>
+      <path id="kanshan-face" d="M28.3 1.5Q31 .5 31 3.5Q31 5.1 29.7 6Q28.2 5.3 28.3 1.5Zm-11 8.2a1.15 1.15 0 1 1-2.3 0 1.15 1.15 0 0 1 2.3 0Z"/>
+      <path id="kanshan-paws" d="M15.5 15.3q1 5.5 6.3.4m-1.5-.5 1.7.7 1.1-1.1m4-1.1q1.7 2.3 4.1-1.4m-1.9-.1 1.1 1.2"/>
+    </defs>
+  </svg>
+  <div id="lake">
+    <canvas id="ink" aria-hidden="true"></canvas><canvas id="snow-canvas" aria-hidden="true"></canvas>
+    <div id="nodes" role="group" aria-label="湖中议题"></div>
+  </div>
+  <svg id="optics" aria-hidden="true"><path id="incident"/><path id="gold"/><path id="blue"/><polygon id="crystal"/></svg>
+  <dialog id="slip" aria-labelledby="slip-title"><h2 id="slip-title">诗笺</h2><div id="slip-text"></div><footer><button id="vertical">切换书写方向</button><button id="copy">复制诗笺</button><button id="close-slip">关闭</button></footer><div class="fox-signature"><span><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="translate(1 1)">
+            <use href="#kanshan-tail"/>
+            <use href="#kanshan-body"/>
+            <use href="#kanshan-feet"/>
+            <use href="#kanshan-face" fill="currentColor" stroke="none"/>
+            <use href="#kanshan-paws"/>
+          </g>
+        </svg></span>看山探真</div><output id="copied" aria-live="polite"></output></dialog>
+  <main id="workspace">
+    <div class="shore">
+    <div class="marginalia">
+      <a class="inquiry-link" href="#search">问津</a>
+      <details id="provenance"><summary id="mode-seal" aria-describedby="mode-detail">示例态</summary>
+        <div class="gloss"><p id="mode-detail">湖中八题可供试问。点题或写下自己的问题，即可检索知乎。</p>
+      <div id="notice" role="status" aria-live="polite" hidden><span class="empty-fox" aria-hidden="true"><svg viewBox="0 0 34 34" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round" stroke-linecap="round">
+          <g transform="translate(1 1)">
+            <use href="#kanshan-tail" class="fox-tail"/>
+            <use href="#kanshan-body"/>
+            <use href="#kanshan-feet"/>
+            <use href="#kanshan-face" fill="currentColor" stroke="none"/>
+            <use href="#kanshan-paws"/>
+          </g>
+        </svg></span><span id="notice-icon" aria-hidden="true"></span><span id="notice-text"></span></div>
+        </div></details>
+      <button id="make-slip" type="button" aria-label="打开诗笺">诗笺<span id="slip-count" class="sr-only">0</span></button>
+      <button id="sound-toggle" type="button" aria-pressed="false" title="开启或关闭程序化东方声景">声景</button>
+    </div>
+    <header class="masthead">
+      <div class="brand">
+        <h1>钩沉</h1>
+        <svg class="seal-stamp" width="28" height="28" viewBox="0 0 28 28" role="img" aria-label="探真印章">
+          <rect x="0.5" y="0.5" width="27" height="27" rx="2" fill="#C43C35"/>
+          <rect x="2.5" y="2.5" width="23" height="23" rx="1" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.7"/>
+          <text x="14" y="12.5" text-anchor="middle" fill="#FFFFFF" font-family='"Noto Serif SC","Songti SC","STSong",serif' font-size="9.5" font-weight="700" letter-spacing="1">探</text>
+          <text x="14" y="22.5" text-anchor="middle" fill="#FFFFFF" font-family='"Noto Serif SC","Songti SC","STSong",serif' font-size="9.5" font-weight="700" letter-spacing="1">真</text>
+        </svg>
+
+      </div>
+      <p class="verse"><span>千言浮沫随波去，</span><span>一钩寒雪探真来</span></p>
+    </header>
+    <form id="search">
+      <div class="searchbox">
+        <input id="query" type="text" aria-label="输入检索问题" minlength="2" maxlength="240" required autocomplete="off" placeholder="哪条建议适合你的情况？">
+        <button type="button" id="clear" aria-label="清空问题" hidden>×</button>
+        <button type="submit" id="submit" class="primary">下钩</button>
+      </div>
+      <div class="assist"><div id="examples" role="group" aria-label="本地模拟示例"></div></div>
+      <div id="iphone-preview"></div>
+      <p id="search-feedback" role="status" hidden></p>
+      <small id="lake-demo-hint" hidden>湖中题目可点选体验非实时示例。</small>
+    </form>
+    <section id="first-look" aria-labelledby="first-look-title">
+      <div class="flip-head">
+        <h2 id="first-look-title">看完这句，我会改哪一步</h2>
+      </div>
+      <div class="flip">
+        <p class="flip-row was">
+          <span class="flip-role">原本打算</span><span class="flip-text" id="flip-was"></span>
+        </p>
+        <p class="flip-arrow" aria-hidden="true"><span>↓</span>看过这句</p>
+        <p class="flip-row now">
+          <span class="flip-role">先做</span><span class="flip-text" id="flip-then"></span>
+        </p>
+      </div>
+      <p class="flip-scope"><span class="flip-key">适用</span><span id="flip-scope"></span></p>
+      <blockquote class="flip-quote"><p id="flip-quote"></p></blockquote>
+      <div class="flip-foot">
+        <span class="flip-author" id="flip-author"></span>
+        <button id="case-open" type="button" aria-controls="fixed-case">看完整排查示例</button>
+        <span class="flip-tag">原文排查示例｜非实时</span>
+      </div>
+    </section>
+    </div>
+    <section id="fixed-case" aria-labelledby="case-title" tabindex="0" hidden>
+      <div class="result-head"><span id="case-label" class="brand-tag"></span><h2 id="case-title" tabindex="-1"></h2></div>
+      <div id="published-case" hidden>
+        <h3>答主原句</h3>
+        <blockquote class="excerpt"><mark id="published-quote" class="evidence-mark"></mark></blockquote>
+        <p id="published-author" class="case-meta"></p>
+        <h3>适用情况</h3>
+        <p id="published-scope"></p>
+        <section id="published-next"><h3>我接下来怎么做</h3><p id="published-action"></p><div id="published-source"></div></section>
+      </div>
+      <div id="legacy-case" hidden>
+      <section id="case-baseline"><h3>AI 怎么答</h3>
+      <p id="case-query"></p>
+      <p id="baseline-source"></p><p id="baseline-lead"></p><details><summary>阅读完整回答</summary><p id="baseline-answer"></p></details></section>
+      <h3 id="case-context-title">答主发现了什么</h3>
+      <p id="case-background">已核对「上海晶元显示」和「甘苦谈」的原帖。两篇都给出了排查方法，没有记录与本题对应的设备实测。此处保留候选供复核；同题知乎直答尚未取得。</p>
+      <div id="case-versions" class="conditions" role="group" aria-label="选择你的情况"></div>
+      <div id="case-evidence" class="evidence-panel" aria-live="polite"></div>
+      <section id="case-next"><h3>我接下来怎么做</h3><p id="case-decision"></p><div id="case-outbound"></div></section>
+      <details class="original-order">
+        <summary>来时原序</summary>
+        <ol id="case-rows" class="ordered-rows"></ol>
+      </details>
+      </div>
+    </section>
+    <div id="response">
+      <section id="results" aria-labelledby="result-title" tabindex="0" hidden>
+        <p id="premise-verdict" class="sr-only" role="status" hidden></p>
+        <p id="source" class="sr-only"></p>
+        <section id="divergence" aria-label="波心分流" hidden>
+          <div id="divergence-groups"></div>
+          <div class="branch-navigation">
+            <button id="browse-evidence" class="ref-chip" type="button">同看诸句</button>
+            <button id="reset-premise" class="ref-chip" type="button" hidden>再择一脉</button>
+          </div>
+        </section>
+        <div id="evidence-view">
+        <h2 id="result-title" class="sr-only">湖中原句</h2>
+        <div class="audit-controls">
+          <div id="search-conditions" class="conditions" role="group" aria-label="筛选适用前提"></div>
+          <div id="sort-order" class="sort-order" role="group" aria-label="结果顺序">
+            <button type="button" data-order="ranked" aria-pressed="true">浮出</button>
+            <button type="button" data-order="original" aria-pressed="false">原序</button>
+          </div>
+        </div>
+        <ol id="cards"></ol>
+        <details id="sunk-results" hidden>
+          <summary id="sunk-label"></summary>
+          <ol id="sunk-cards"></ol>
+        </details>
+        <details class="link-check"><summary>照见旧句</summary>
+        <form id="verify">
+          <div class="verify-head"><label for="url" class="sr-only">核对知乎链接</label><output id="verdict" aria-live="polite"></output></div>
+          <div class="verify-row"><input id="url" type="text" inputmode="url" placeholder="粘贴知乎回答或专栏文章链接" required><button>照见</button></div>
+        </form>
+        </details>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
