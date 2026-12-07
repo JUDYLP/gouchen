@@ -461,6 +461,25 @@ function notice(kind, message, mode) {
   el('lake-demo-hint').hidden = !lakeUsesDemo || !['CONFIG','idle'].includes(kind);
 }
 
+function offerRefinement(question) {
+  let hint = '可以补充最影响选择的一项限制，例如使用地点、具体型号或想保留的服务。';
+  if (/洗碗机/.test(question)) {
+    hint = '有候选机型吗？可以补上型号；还没选型号，可以写明打算利用哪个安装位置。';
+  } else if (/换乘|中转/.test(question) && /车票|高铁|火车|列车|车站/.test(question)) {
+    hint = '可以补上换乘站和两段车次，再核对适用于该站的走法。';
+  } else if (/宽带/.test(question) && /销户|注销|解绑|拆机/.test(question)) {
+    hint = '想保留宽带，还是连同宽带一起停用？可以写明办理目标。';
+  }
+  const feedback = el('search-feedback');
+  add(feedback, 'span', ' ' + hint + ' ');
+  const edit = add(feedback, 'button', '补充原问题', 'ref-chip');
+  edit.type = 'button';
+  edit.addEventListener('click', () => {
+    query.focus();
+    query.setSelectionRange(query.value.length, query.value.length);
+  });
+}
+
 function syncClear() { el('clear').hidden = !query.value; }
 
 function beginView() {
@@ -478,6 +497,9 @@ function finishView(view) {
 
 function editQuery() {
   syncClear();
+  if (el('search-feedback').querySelector('button')) {
+    notice('edited','问题已修改，按「下钩」重新检索。');
+  }
   if (currentView?.pending) {
     currentView.controller.abort();
     finishView(currentView);
@@ -538,6 +560,7 @@ async function search(demo = false) {
     const ruleNotice = degradation?.kind === 'rules' ? degradation.message + '，暂循字句寻索。' : '';
     notice(hits ? 'rules' : 'no-evidence', hits ? ruleNotice : '本批摘要中未找到可核对的条件原句，暂不能据此改变下一步。可展开下方摘要核对。',
       simulated ? '示例态' : !hits ? '未得原句' : ruleNotice ? '循字' : '知乎');
+    if (data.mode === 'live' && !hits) offerRefinement(queryForResults);
     showAudit(data);
     el('results').hidden = false;
     el('results').scrollTop = 0;
