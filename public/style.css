@@ -380,6 +380,9 @@ summary { cursor: pointer; }
 }
 .flip-foot button { padding: 0; }
 .flip-foot a:hover, .flip-foot button:hover { color: #78271e; }
+.source-login-note { font: 11px/1.6 var(--sans); }
+.flip-foot .source-login-note { flex-basis: 100%; }
+#published-source .source-login-note { color: var(--quiet); }
 /* 宽屏：判断笺与题款同排，搜索整行在其下；窄屏与手机：先搜索、后判断笺。 */
 @media (min-width: 1100px) {
   .shore {

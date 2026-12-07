@@ -485,9 +485,10 @@ function editQuery() {
   }
   if (!query.value) {
     rows=[];
-    el('first-look').hidden=false;
     el('results').hidden=true;
     el('fixed-case').hidden=true;
+    el('first-look').hidden=false;
+    fitLakeHeight();
     notice('idle','');
     lake.showHome();
   }
@@ -497,6 +498,7 @@ async function search(demo = false) {
   const view = beginView();
   const {signal} = view.controller;
   el('first-look').hidden = true;
+  fitLakeHeight();
   el('fixed-case').hidden = true;
   el('response').hidden = false;
   el('results').hidden = true;
@@ -546,7 +548,10 @@ async function search(demo = false) {
     if (currentView === view && !signal.aborted) notice('network', '无法连接本地服务，请检查服务状态。');
   } finally {
     // 检索没有结果时把判断笺放回首屏，避免只剩一条空搜索栏。
-    if (currentView === view && el('results').hidden) el('first-look').hidden = false;
+    if (currentView === view && el('results').hidden) {
+      el('first-look').hidden = false;
+      fitLakeHeight();
+    }
     finishView(view);
   }
 }
@@ -616,6 +621,11 @@ function revealCase() {
   if (matchMedia('(max-width: 659px)').matches) el('case-title').scrollIntoView({block:'start',behavior:'instant'});
 }
 
+function addSourceLoginNote(parent, anchor, id) {
+  add(parent, 'p', '知乎原帖可能需要登录，关键证据见本页', 'source-login-note').id = id;
+  anchor.setAttribute('aria-describedby', id);
+}
+
 // 首屏把「原本打算 → 先做」和原文短引文一起摆出来，不依赖任何接口。
 function renderFirstLook() {
   el('flip-was').textContent = publishedCase.was;
@@ -629,12 +639,47 @@ function renderFirstLook() {
   const anchor = externalLink(foot, '查看知乎原文 ↗', link);
   anchor.id = 'flip-source';
   foot.insertBefore(anchor, el('case-open'));
+  addSourceLoginNote(foot, anchor, 'flip-login-note');
 }
+// 窄屏：判断笺在文档流里按内容撑高，题签区排在它下方，湖面随笔增长、页面自然滚动。
+const NARROW = '(max-width: 659px)';
+const BANK_ROWS = 7;
+const BANK_ROW_HEIGHT = 46;
+
+function fitLakeHeight() {
+  const lakeEl = el('lake');
+  if (!lakeEl) return;
+  if (!matchMedia(NARROW).matches) {
+    lakeEl.style.removeProperty('height');
+    document.body.style.removeProperty('min-height');
+    return;
+  }
+  const bank = document.querySelector('.shore');
+  const bankBottom = bank.offsetTop + bank.offsetHeight;
+  // 只有首屏题签需要为湖面留出七行；检索结果与案例面板不占这段高度。
+  const banking = !el('first-look').hidden;
+  const needed = bankBottom + 12 + (banking ? BANK_ROWS * BANK_ROW_HEIGHT + 16 : 0);
+  const height = Math.ceil(Math.max(window.innerHeight, needed));
+  // 高度先落定再同步重排，避免题签按旧湖面尺寸排一次。
+  if (lakeEl.style.height !== height + 'px') {
+    lakeEl.style.height = height + 'px';
+    document.body.style.minHeight = height + 'px';
+    lake.refit();
+  }
+}
+
 renderFirstLook();
+fitLakeHeight();
+addEventListener('resize', fitLakeHeight);
+// 搜索提示、字体替换等都会改变岸线高度，跟着重算一次。
+const shore = document.querySelector('.shore');
+if (shore && 'ResizeObserver' in window) new ResizeObserver(fitLakeHeight).observe(shore);
+if (document.fonts?.ready) document.fonts.ready.then(fitLakeHeight).catch(() => {});
 
 el('case-open').addEventListener('click', () => {
   const view = beginView();
   el('first-look').hidden = true;
+  fitLakeHeight();
   el('results').hidden = true;
   el('legacy-case').hidden = true;
   el('published-case').hidden = false;
@@ -647,7 +692,10 @@ el('case-open').addEventListener('click', () => {
   const outbound = el('published-source');
   outbound.replaceChildren();
   const anchor = source(outbound, publishedCase);
-  if (anchor) anchor.textContent = '去知乎原帖核对拍屏彩纹的排查方法 ↗';
+  if (anchor) {
+    anchor.textContent = '去知乎原帖核对拍屏彩纹的排查方法 ↗';
+    addSourceLoginNote(outbound, anchor, 'case-login-note');
+  }
   notice('fixed','','原文笺');
   revealCase();
   finishView(view);

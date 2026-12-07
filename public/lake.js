@@ -547,7 +547,9 @@ function questionRows(){
 }
 
 function questionPitch(){
-  return Math.max(24,(Math.min(h,window.innerHeight)-questionTop()-16)/questionRows());
+  // 窄屏的湖面随笔增长，题签用整片湖的高度排；宽屏仍以视口为界。
+  const area=(w<660?h:Math.min(h,window.innerHeight))-questionTop()-16;
+  return Math.max(24,area/questionRows());
 }
 
 function layoutNodes(){
@@ -911,6 +913,8 @@ new ResizeObserver(()=>{
 
 export const lake={
   cast,
+  // 湖面高度随岸线变化时，同步重算画布与题签，避免用旧尺寸排一次。
+  refit(){ resize(); },
   home(items,click){homeItems=items;homeClick=click;this.showHome();},
   showHome(){
     prismPanel=null;

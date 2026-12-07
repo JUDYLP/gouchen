@@ -251,6 +251,13 @@ async function verify(browser,width,height) {
     })()`),'首屏判断笺缺失、越界或压住主操作');
     assert.equal(await read('document.querySelector("#flip-source").href'),publishedCase.url);
     assert.equal(await read('document.querySelector("#first-look .flip-tag").textContent'),'原文排查示例｜非实时');
+    const loginNoteVisible=async selector=>read(`(()=>{
+      const link=document.querySelector(${JSON.stringify(selector)});
+      const note=document.getElementById(link.getAttribute('aria-describedby'));
+      return note?.textContent==='知乎原帖可能需要登录，关键证据见本页'
+        && note.getClientRects().length>0 && getComputedStyle(note).visibility==='visible';
+    })()`);
+    assert(await loginNoteVisible('#flip-source'));
     await popup('#flip-source',publishedCase.url);
     if(!touch) {
       await send('Emulation.setDeviceMetricsOverride',{width:800,height:800,deviceScaleFactor:1,mobile:false});
@@ -265,10 +272,14 @@ async function verify(browser,width,height) {
         await read(`document.querySelector('#lake').style.height='${lakeHeight}px'`);
         await wait(`document.querySelector('#snow-canvas').height===${lakeHeight}`);
         assert(await read(`(()=>{
+          const card=document.querySelector('#first-look').getBoundingClientRect();
+          const lake=document.querySelector('#lake').getBoundingClientRect();
           const boxes=[...document.querySelectorAll('#nodes button')].map(node=>node.getBoundingClientRect());
-          return boxes.length===14 && boxes.every((a,i)=>a.top>=${lakeHeight}*.52 && a.bottom<=innerHeight &&
-            boxes.slice(i+1).every(b=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top));
-        })()`),'短视口的题签重叠或被浏览器工具栏挤出');
+          const scrollable=document.documentElement.scrollHeight>=Math.max(...boxes.map(b=>b.bottom));
+          return boxes.length===14 && scrollable
+            && boxes.every(a=>a.top>=card.bottom && a.top>=${lakeHeight}*.52 && a.bottom<=lake.bottom)
+            && boxes.slice(0).every((a,i)=>boxes.slice(i+1).every(b=>a.right<=b.left || b.right<=a.left || a.bottom<=b.top || b.bottom<=a.top));
+        })()`),'短视口的题签压在判断笺上、被湖面裁掉或页面无法滚到');
       }
       await read('document.querySelector("#lake").style.removeProperty("height")');
       await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
@@ -283,12 +294,14 @@ async function verify(browser,width,height) {
     assert.equal(await read('document.querySelector("#published-quote").textContent'),publishedCase.quote);
     assert.equal(await read('document.querySelector("#published-author").textContent'),'知乎答主 · '+publishedCase.author);
     assert(await read('document.querySelector("#legacy-case").hidden && document.documentElement.scrollWidth===innerWidth'));
+    assert(await loginNoteVisible('#published-source a'));
     await popup('#published-source a',publishedCase.url);
     assert(!browser.requests.slice(beforePublishedCase).some(url=>new URL(url).pathname.startsWith('/api/')));
     await send('Page.navigate',{url:'about:blank'});
     await wait('location.href==="about:blank"');
     await send('Page.navigate',{url});
     await wait('document.readyState==="complete" && document.querySelectorAll("#nodes button").length===14');
+    assert(await loginNoteVisible('#flip-source'));
     await snap('v2-home');
     assert.equal(await read('document.querySelector("#mode-seal").textContent'),'示例态');
     if(touch) {
